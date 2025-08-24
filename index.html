@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroMatch: The Brain Science of Addiction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow-x: auto;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .game-section {
+            flex: 0 0 500px;
+            max-width: 500px;
+        }
+
+        .info-section {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            max-height: 100vh;
+            overflow-y: auto;
+            min-width: 600px;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .game-header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        #brainStatus {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            transition: all 0.5s ease;
+            min-height: 1.5em;
+        }
+
+        #brainStatus.reward {
+            color: #4ECDC4;
+            text-shadow: 0 0 15px rgba(78, 205, 196, 0.8);
+        }
+
+        #brainStatus.punishment {
+            color: #ff6b6b;
+            text-shadow: 0 0 15px rgba(255, 107, 107, 0.8);
+        }
+
+        #brainStatus.mega-reward {
+            color: #FFD700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 1);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            min-height: 400px;
+        }
+
+        .tile {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+            border: 3px solid transparent;
+        }
+
+        .tile:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 0 15px rgba(100, 200, 255, 0.6);
+        }
+
+        .tile.selected {
+            background: #FFD700;
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.9);
+            border-color: #FF6B6B;
+            border-width: 4px;
+        }
+
+        .tile.swap-target {
+            background: rgba(100, 255, 100, 0.8);
+            border-color: #00FF00;
+            border-width: 4px;
+            transform: scale(1.05);
+        }
+
+        .tile.invalid-target {
+            background: rgba(255, 100, 100, 0.8);
+            border-color: #FF0000;
+            border-width: 4px;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .tile.clearing {
+            animation: clearTile 0.6s ease-in-out forwards;
+        }
+
+        .tile.clearing-4 {
+            animation: clearTile4 0.8s ease-in-out forwards;
+        }
+
+        .tile.clearing-5 {
+            animation: clearTile5 1.0s ease-in-out forwards;
+        }
+
+        .tile.clearing-mega {
+            animation: clearMega 1.2s ease-in-out forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes clearTile {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); background: #ff6b6b; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        @keyframes clearTile4 {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            25% { transform: scale(1.3) rotate(90deg); background: #FFD700; }
+            50% { transform: scale(1.1) rotate(180deg); background: #ff6b6b; }
+            75% { transform: scale(1.4) rotate(270deg); background: #4ECDC4; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        @keyframes clearTile5 {
+            0% { transform: scale(1); opacity: 1; }
+            20% { transform: scale(1.5); background: #9b59b6; }
+            40% { transform: scale(1.2); background: #e74c3c; }
+            60% { transform: scale(1.6); background: #f39c12; }
+            80% { transform: scale(1.3); background: #2ecc71; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        @keyframes clearMega {
+            0% { transform: scale(1); opacity: 1; }
+            20% { transform: scale(2) rotate(72deg); background: #ff6b6b; }
+            40% { transform: scale(1.5) rotate(144deg); background: #FFD700; }
+            60% { transform: scale(2.2) rotate(216deg); background: #4ECDC4; }
+            80% { transform: scale(1.8) rotate(288deg); background: #9b59b6; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .neuroeducation {
+            background: rgba(0, 150, 255, 0.2);
+            border: 2px solid #0096ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .neurotransmitter-panel {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .neurotransmitter {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .neurotransmitter.active {
+            background: rgba(255, 215, 0, 0.3);
+            transform: scale(1.05);
+        }
+
+        .info-text {
+            font-size: 0.9em;
+            line-height: 1.4;
+            margin: 10px 0;
+        }
+
+        .highlight {
+            background: rgba(255, 215, 0, 0.3);
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .brain-diagram {
+            width: 100%;
+            height: 300px;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .brain-node {
+            position: absolute;
+            background: #4ecdc4;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .brain-node.active {
+            background: #ff6b6b;
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.6);
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .info-section {
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-section">
+            <div class="game-header">
+                <h1>🧠 NeuroMatch</h1>
+                <p id="brainStatus">Welcome! Reward circuits ready for activation!</p>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="score">0</div>
+                    <div>Score</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="matches">0</div>
+                    <div>Matches</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="dopamine">0</div>
+                    <div>Dopamine</div>
+                </div>
+            </div>
+
+            <div class="game-board" id="gameBoard"></div>
+
+            <div class="controls">
+                <button class="btn" onclick="resetGame()">🔄 New Game</button>
+                <button class="btn" onclick="togglePause()">⏸️ Pause</button>
+            </div>
+
+            <div id="educationPanel"></div>
+        </div>
+
+        <div class="info-section">
+            <h2>🧠 Neurobiology of Gaming Addiction</h2>
+            
+            <div class="brain-diagram" id="brainDiagram">
+                <h4 style="color: white; margin-bottom: 15px;">Interactive Brain Map</h4>
+            </div>
+
+            <div class="neurotransmitter-panel">
+                <div class="neurotransmitter" id="dopamine-nt">
+                    <strong>🔴 Dopamine</strong>
+                    <div style="font-size: 0.8em;">Reward prediction</div>
+                </div>
+                <div class="neurotransmitter" id="serotonin-nt">
+                    <strong>🟡 Serotonin</strong>
+                    <div style="font-size: 0.8em;">Mood regulation</div>
+                </div>
+                <div class="neurotransmitter" id="norepinephrine-nt">
+                    <strong>🟠 Norepinephrine</strong>
+                    <div style="font-size: 0.8em;">Attention/arousal</div>
+                </div>
+                <div class="neurotransmitter" id="gaba-nt">
+                    <strong>🟢 GABA</strong>
+                    <div style="font-size: 0.8em;">Inhibition</div>
+                </div>
+            </div>
+
+            <div class="info-text">
+                <h3>🎯 Reward Circuitry</h3>
+                <p>The <span class="highlight">ventral tegmental area (VTA)</span> produces dopamine when you make matches, especially unexpected ones. This dopamine travels via the <span class="highlight">medial forebrain bundle</span> to the <span class="highlight">nucleus accumbens</span> in the ventral striatum, creating that satisfying "reward" feeling.</p>
+                
+                <h3>🧭 Executive Control</h3>
+                <p>Your <span class="highlight">prefrontal cortex</span> tries to control impulses, while the <span class="highlight">parietal cortex</span> maintains attention. The <span class="highlight">centromedian thalamus</span> helps coordinate these regions.</p>
+                
+                <h3>⚠️ Disappointment Processing</h3>
+                <p>When matches don't work as expected, your <span class="highlight">habenula</span> activates. The <span class="highlight">lateral habenula</span> processes negative prediction errors, while the <span class="highlight">medial habenula</span> modulates addiction-related behaviors by inhibiting dopamine release.</p>
+                
+                <h3>🔄 The Addiction Loop</h3>
+                <p>Unexpected rewards create the strongest dopamine responses. Games exploit this by using variable reward schedules - you never know when you'll get a big match or special fruit power-up!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        var gameState = {
+            board: [],
+            score: 0,
+            matches: 0,
+            dopamineLevel: 0,
+            selectedTile: null,
+            paused: false
+        };
+
+        // Game configuration
+        var BOARD_SIZE = 8;
+        var fruits = ['🍒', '🍊', '🍐', '🍇', '🍓', '🍌'];
+        var specialFruits = ['🥭', '🍍'];
+        
+        // Brain regions including new executive areas
+        var brainRegions = {
+            vta: { x: 50, y: 150, name: 'VTA' },
+            nac: { x: 200, y: 120, name: 'NAc' },
+            pfc: { x: 150, y: 30, name: 'PFC' },
+            lhab: { x: 120, y: 90, name: 'LHab' },
+            mhab: { x: 80, y: 60, name: 'MHab' },
+            amygdala: { x: 250, y: 180, name: 'Amygdala' },
+            acc: { x: 180, y: 50, name: 'ACC' },
+            ba10: { x: 120, y: 20, name: 'BA10' }
+        };
+
+        // Initialize game
+        function initGame() {
+            try {
+                var board = document.getElementById('gameBoard');
+                board.innerHTML = '';
+                gameState.board = [];
+                
+                for (var i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+                    var tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.setAttribute('data-index', i);
+                    
+                    (function(index) {
+                        tile.onclick = function() { 
+                            handleTileClick(index); 
+                        };
+                    })(i);
+                    
+                    var fruit = Math.random() < 0.05 ? 
+                        specialFruits[Math.floor(Math.random() * specialFruits.length)] :
+                        fruits[Math.floor(Math.random() * fruits.length)];
+                    
+                    tile.textContent = fruit;
+                    board.appendChild(tile);
+                    gameState.board.push(fruit);
+                }
+                
+                initBrainDiagram();
+                updateDisplay();
+            } catch (error) {
+                console.error("Error initializing game:", error);
+            }
+        }
+
+        function initBrainDiagram() {
+            var diagram = document.getElementById('brainDiagram');
+            for (var key in brainRegions) {
+                var region = brainRegions[key];
+                var node = document.createElement('div');
+                node.className = 'brain-node';
+                node.id = 'region-' + key;
+                node.style.left = region.x + 'px';
+                node.style.top = region.y + 'px';
+                node.textContent = region.name;
+                diagram.appendChild(node);
+            }
+        }
+
+        function updateDisplay() {
+            var scoreEl = document.getElementById('score');
+            var matchesEl = document.getElementById('matches');
+            var dopamineEl = document.getElementById('dopamine');
+            
+            if (scoreEl) scoreEl.textContent = gameState.score;
+            if (matchesEl) matchesEl.textContent = gameState.matches;
+            if (dopamineEl) dopamineEl.textContent = gameState.dopamineLevel;
+        }
+
+        function handleTileClick(index) {
+            if (gameState.paused) return;
+            
+            var tile = document.querySelector('[data-index="' + index + '"]');
+            clearAllHighlights();
+            
+            if (gameState.selectedTile === null) {
+                gameState.selectedTile = index;
+                tile.classList.add('selected');
+                highlightAdjacentTiles(index);
+                setBrainStatus('🎯 Planning move... Prefrontal cortex analyzing options!', '');
+                activateBrainRegion('pfc');
+            } else if (gameState.selectedTile === index) {
+                tile.classList.remove('selected');
+                clearAllHighlights();
+                gameState.selectedTile = null;
+                setBrainStatus('🧠 Selection cleared. Ready for new move.', '');
+            } else {
+                var prevTile = document.querySelector('[data-index="' + gameState.selectedTile + '"]');
+                if (prevTile) prevTile.classList.remove('selected');
+                
+                if (areAdjacent(gameState.selectedTile, index)) {
+                    swapTiles(gameState.selectedTile, index);
+                } else {
+                    tile.classList.add('invalid-target');
+                    setTimeout(function() { tile.classList.remove('invalid-target'); }, 500);
+                    setBrainStatus('⚠️ Invalid move! Lateral habenula punishment signal!', 'punishment');
+                    activateBrainRegion('lhab');
+                    playSound('fail');
+                    
+                    // Check for game over after invalid move
+                    setTimeout(function() {
+                        if (!hasPossibleMoves()) {
+                            triggerGameOver();
+                        }
+                    }, 1000);
+                }
+                
+                clearAllHighlights();
+                gameState.selectedTile = null;
+            }
+        }
+
+        function highlightAdjacentTiles(selectedIndex) {
+            var adjacentIndices = getAdjacentIndices(selectedIndex);
+            for (var i = 0; i < adjacentIndices.length; i++) {
+                var tile = document.querySelector('[data-index="' + adjacentIndices[i] + '"]');
+                if (tile) tile.classList.add('swap-target');
+            }
+        }
+
+        function getAdjacentIndices(index) {
+            var row = Math.floor(index / BOARD_SIZE);
+            var col = index % BOARD_SIZE;
+            var adjacent = [];
+            
+            if (row > 0) adjacent.push((row - 1) * BOARD_SIZE + col);
+            if (row < BOARD_SIZE - 1) adjacent.push((row + 1) * BOARD_SIZE + col);
+            if (col > 0) adjacent.push(row * BOARD_SIZE + (col - 1));
+            if (col < BOARD_SIZE - 1) adjacent.push(row * BOARD_SIZE + (col + 1));
+            
+            return adjacent;
+        }
+
+        function clearAllHighlights() {
+            var tiles = document.querySelectorAll('.tile');
+            for (var i = 0; i < tiles.length; i++) {
+                tiles[i].classList.remove('swap-target', 'invalid-target', 'selected');
+            }
+        }
+
+        function areAdjacent(index1, index2) {
+            var row1 = Math.floor(index1 / BOARD_SIZE);
+            var col1 = index1 % BOARD_SIZE;
+            var row2 = Math.floor(index2 / BOARD_SIZE);
+            var col2 = index2 % BOARD_SIZE;
+            
+            return (Math.abs(row1 - row2) === 1 && col1 === col2) ||
+                   (Math.abs(col1 - col2) === 1 && row1 === row2);
+        }
+
+        function swapTiles(index1, index2) {
+            var temp = gameState.board[index1];
+            gameState.board[index1] = gameState.board[index2];
+            gameState.board[index2] = temp;
+            
+            var tile1 = document.querySelector('[data-index="' + index1 + '"]');
+            var tile2 = document.querySelector('[data-index="' + index2 + '"]');
+            var tempText = tile1.textContent;
+            tile1.textContent = tile2.textContent;
+            tile2.textContent = tempText;
+            
+            var matches = findMatches();
+            if (matches.length > 0) {
+                var expectedMatches = findExpectedMatches(index1, index2);
+                var isUnexpected = matches.length > expectedMatches.length;
+                
+                if (isUnexpected) {
+                    setBrainStatus('🎉 UNEXPECTED REWARD! Bonus matches! Massive VTA dopamine surge!', 'mega-reward');
+                    gameState.dopamineLevel += 25;
+                    playSound('unexpected');
+                } else {
+                    setBrainStatus('✅ Expected reward! VTA dopamine release as predicted!', 'reward');
+                    playSound('expected');
+                }
+                
+                processMatches(matches, isUnexpected);
+                activateBrainRegion('vta');
+                activateNeurotransmitter('dopamine-nt');
+            } else {
+                temp = gameState.board[index1];
+                gameState.board[index1] = gameState.board[index2];
+                gameState.board[index2] = temp;
+                tempText = tile1.textContent;
+                tile1.textContent = tile2.textContent;
+                tile2.textContent = tempText;
+                
+                setBrainStatus('❌ No matches! Habenula activated - learning from disappointment!', 'punishment');
+                activateBrainRegion('lhab');
+                playSound('fail');
+            }
+        }
+
+        function findExpectedMatches(index1, index2) {
+            var expectedMatches = [];
+            var checkPositions = [index1, index2];
+            
+            checkPositions.forEach(function(pos) {
+                var row = Math.floor(pos / BOARD_SIZE);
+                var col = pos % BOARD_SIZE;
+                var fruit = gameState.board[pos];
+                
+                if (specialFruits.indexOf(fruit) === -1) {
+                    var hCount = 1;
+                    for (var c = col - 1; c >= 0 && gameState.board[row * BOARD_SIZE + c] === fruit; c--) hCount++;
+                    for (var c = col + 1; c < BOARD_SIZE && gameState.board[row * BOARD_SIZE + c] === fruit; c++) hCount++;
+                    
+                    if (hCount >= 3) {
+                        for (var c = Math.max(0, col - (hCount-1)); c <= Math.min(BOARD_SIZE-1, col + (hCount-1)); c++) {
+                            if (gameState.board[row * BOARD_SIZE + c] === fruit) {
+                                expectedMatches.push(row * BOARD_SIZE + c);
+                            }
+                        }
+                    }
+                }
+            });
+            
+            return expectedMatches;
+        }
+
+        function findMatches() {
+            var matches = [];
+            
+            for (var row = 0; row < BOARD_SIZE; row++) {
+                var count = 1;
+                var current = gameState.board[row * BOARD_SIZE];
+                
+                for (var col = 1; col < BOARD_SIZE; col++) {
+                    var index = row * BOARD_SIZE + col;
+                    if (gameState.board[index] === current && specialFruits.indexOf(current) === -1) {
+                        count++;
+                    } else {
+                        if (count >= 3) {
+                            for (var i = col - count; i < col; i++) {
+                                matches.push(row * BOARD_SIZE + i);
+                            }
+                        }
+                        count = 1;
+                        current = gameState.board[index];
+                    }
+                }
+                if (count >= 3) {
+                    for (var i = BOARD_SIZE - count; i < BOARD_SIZE; i++) {
+                        matches.push(row * BOARD_SIZE + i);
+                    }
+                }
+            }
+            
+            for (var col = 0; col < BOARD_SIZE; col++) {
+                var count = 1;
+                var current = gameState.board[col];
+                
+                for (var row = 1; row < BOARD_SIZE; row++) {
+                    var index = row * BOARD_SIZE + col;
+                    if (gameState.board[index] === current && specialFruits.indexOf(current) === -1) {
+                        count++;
+                    } else {
+                        if (count >= 3) {
+                            for (var i = row - count; i < row; i++) {
+                                matches.push(i * BOARD_SIZE + col);
+                            }
+                        }
+                        count = 1;
+                        current = gameState.board[index];
+                    }
+                }
+                if (count >= 3) {
+                    for (var i = BOARD_SIZE - count; i < BOARD_SIZE; i++) {
+                        matches.push(i * BOARD_SIZE + col);
+                    }
+                }
+            }
+            
+            var uniqueMatches = [];
+            for (var i = 0; i < matches.length; i++) {
+                if (uniqueMatches.indexOf(matches[i]) === -1) {
+                    uniqueMatches.push(matches[i]);
+                }
+            }
+            
+            return uniqueMatches;
+        }
+
+        function processMatches(matches, isUnexpected) {
+            var specialActivated = false;
+            var maxMatchLength = matches.length;
+            
+            for (var i = 0; i < matches.length; i++) {
+                var index = matches[i];
+                var fruit = gameState.board[index];
+                if (fruit === '🥭') {
+                    var row = Math.floor(index / BOARD_SIZE);
+                    for (var col = 0; col < BOARD_SIZE; col++) {
+                        var rowIndex = row * BOARD_SIZE + col;
+                        if (matches.indexOf(rowIndex) === -1) matches.push(rowIndex);
+                    }
+                    specialActivated = true;
+                    setBrainStatus('🥭 MANGO POWER! Mega-unexpected reward! Addiction circuits overloaded!', 'mega-reward');
+                    playSound('special');
+                } else if (fruit === '🍍') {
+                    var col = index % BOARD_SIZE;
+                    for (var row = 0; row < BOARD_SIZE; row++) {
+                        var colIndex = row * BOARD_SIZE + col;
+                        if (matches.indexOf(colIndex) === -1) matches.push(colIndex);
+                    }
+                    specialActivated = true;
+                    setBrainStatus('🍍 PINEAPPLE BLAST! Variable reward schedule activated!', 'mega-reward');
+                    playSound('special');
+                }
+            }
+            
+            for (var i = 0; i < matches.length; i++) {
+                var tile = document.querySelector('[data-index="' + matches[i] + '"]');
+                if (tile) {
+                    if (maxMatchLength >= 6 || specialActivated) {
+                        tile.classList.add('clearing-mega');
+                    } else if (maxMatchLength >= 5) {
+                        tile.classList.add('clearing-5');
+                    } else if (maxMatchLength >= 4) {
+                        tile.classList.add('clearing-4');
+                    } else {
+                        tile.classList.add('clearing');
+                    }
+                }
+            }
+            
+            if (!specialActivated) {
+                if (isUnexpected) {
+                    if (maxMatchLength >= 6) {
+                        setBrainStatus('🤯 UNEXPECTED MEGA! Brain reward circuits in overdrive!', 'mega-reward');
+                        playSound('mega-unexpected');
+                    } else if (maxMatchLength >= 5) {
+                        setBrainStatus('🎉 UNEXPECTED 5-MATCH! Surprise dopamine flood!', 'mega-reward');
+                        playSound('big-unexpected');
+                    } else if (maxMatchLength >= 4) {
+                        setBrainStatus('😲 UNEXPECTED bonus! More dopamine than predicted!', 'mega-reward');
+                        playSound('good-unexpected');
+                    } else {
+                        setBrainStatus('🎉 SURPRISE matches! Unexpected reward boosts dopamine!', 'mega-reward');
+                        playSound('unexpected');
+                    }
+                } else {
+                    if (maxMatchLength >= 6) {
+                        setBrainStatus('✅ Expected mega match! Predicted reward confirmed!', 'reward');
+                        playSound('mega-expected');
+                    } else if (maxMatchLength >= 5) {
+                        setBrainStatus('✅ Expected 5-match! Dopamine as anticipated!', 'reward');
+                        playSound('big-expected');
+                    } else if (maxMatchLength >= 4) {
+                        setBrainStatus('✅ Expected 4-match! Brain prediction correct!', 'reward');
+                        playSound('good-expected');
+                    }
+                }
+            }
+            
+            var points = matches.length * 10;
+            if (specialActivated || isUnexpected) {
+                points *= 2;
+                activateNeurotransmitter('norepinephrine-nt');
+            }
+            
+            gameState.score += points;
+            gameState.matches++;
+            
+            var dopamineBonus = matches.length >= 5 ? 30 : matches.length >= 4 ? 20 : 10;
+            if (isUnexpected) dopamineBonus *= 2;
+            gameState.dopamineLevel += dopamineBonus;
+            
+            updateDisplay();
+            
+            setTimeout(function() {
+                for (var i = 0; i < matches.length; i++) {
+                    gameState.board[matches[i]] = null;
+                    var tile = document.querySelector('[data-index="' + matches[i] + '"]');
+                    if (tile) {
+                        tile.textContent = '';
+                        tile.classList.remove('clearing', 'clearing-4', 'clearing-5', 'clearing-mega');
+                    }
+                }
+                
+                dropTiles();
+                fillBoard();
+                
+                setTimeout(function() {
+                    var newMatches = findMatches();
+                    if (newMatches.length > 0) {
+                        setBrainStatus('🔄 CHAIN REACTION! Totally unexpected! Dopamine sensitization!', 'mega-reward');
+                        showEducation('🔄 Chain reactions are ALWAYS unexpected! This cascading reward pattern is the most addictive mechanism in gaming.');
+                        playSound('chain');
+                        processMatches(newMatches, true);
+                    } else {
+                        if (!hasPossibleMoves()) {
+                            triggerGameOver();
+                        } else {
+                            setTimeout(function() {
+                                setBrainStatus('🧠 Ready for next move... Planning circuits active.', '');
+                            }, 2000);
+                        }
+                    }
+                }, 300);
+            }, 800);
+        }
+
+        function dropTiles() {
+            for (var col = 0; col < BOARD_SIZE; col++) {
+                var writePos = BOARD_SIZE - 1;
+                for (var row = BOARD_SIZE - 1; row >= 0; row--) {
+                    var index = row * BOARD_SIZE + col;
+                    if (gameState.board[index] !== null) {
+                        var writeIndex = writePos * BOARD_SIZE + col;
+                        if (index !== writeIndex) {
+                            gameState.board[writeIndex] = gameState.board[index];
+                            gameState.board[index] = null;
+                            
+                            var tile = document.querySelector('[data-index="' + writeIndex + '"]');
+                            var sourceTile = document.querySelector('[data-index="' + index + '"]');
+                            if (tile && sourceTile) {
+                                tile.textContent = sourceTile.textContent;
+                                sourceTile.textContent = '';
+                            }
+                        }
+                        writePos--;
+                    }
+                }
+            }
+        }
+
+        function fillBoard() {
+            for (var i = 0; i < gameState.board.length; i++) {
+                if (gameState.board[i] === null) {
+                    var fruit = Math.random() < 0.05 ? 
+                        specialFruits[Math.floor(Math.random() * specialFruits.length)] :
+                        fruits[Math.floor(Math.random() * fruits.length)];
+                    
+                    gameState.board[i] = fruit;
+                    var tile = document.querySelector('[data-index="' + i + '"]');
+                    if (tile) tile.textContent = fruit;
+                }
+            }
+            
+            setTimeout(function() {
+                if (!hasPossibleMoves()) {
+                    triggerGameOver();
+                }
+            }, 1000);
+        }
+
+        function hasPossibleMoves() {
+            for (var i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+                var adjacents = getAdjacentIndices(i);
+                for (var j = 0; j < adjacents.length; j++) {
+                    var adjIndex = adjacents[j];
+                    
+                    var temp = gameState.board[i];
+                    gameState.board[i] = gameState.board[adjIndex];
+                    gameState.board[adjIndex] = temp;
+                    
+                    var matches = findMatches();
+                    
+                    gameState.board[adjIndex] = gameState.board[i];
+                    gameState.board[i] = temp;
+                    
+                    if (matches.length > 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function triggerGameOver() {
+            gameState.paused = true;
+            
+            setTimeout(function() {
+                activateBrainRegion('lhab');
+                setBrainStatus('💀 GAME OVER! Habenula: "No more rewards possible!"', 'punishment');
+                showEducation('💀 Lateral habenula detects the futility - no more dopamine rewards are possible!');
+                playSound('gameOver');
+            }, 500);
+            
+            setTimeout(function() {
+                activateBrainRegion('amygdala');
+                setBrainStatus('😰 Amygdala: "This is stressful! We\'re stuck!"', 'punishment');
+                showEducation('😰 Amygdala activates - detecting the stress of being trapped in an unwinnable situation!');
+                playSound('stress');
+            }, 1500);
+            
+            setTimeout(function() {
+                activateBrainRegion('pfc');
+                setBrainStatus('🤔 Prefrontal cortex: "Update rules - this strategy failed."', 'punishment');
+                showEducation('🤔 Prefrontal cortex is updating behavioral rules - this approach didn\'t work!');
+                playSound('thinking');
+            }, 3000);
+            
+            setTimeout(function() {
+                activateBrainRegion('acc');
+                setBrainStatus('🤷 Anterior cingulate: "Why are we even doing this?"', 'punishment');
+                showEducation('🤷 Anterior cingulate cortex questions the entire endeavor - conflict between effort and reward!');
+                playSound('questioning');
+            }, 4500);
+            
+            setTimeout(function() {
+                activateBrainRegion('ba10');
+                setBrainStatus('🧐 Brodmann Area 10: "Why are you playing this game?"', 'punishment');
+                showEducation('🧐 Frontopolar cortex (BA10) engages in meta-cognitive questioning - examining the deeper motivations for gaming!');
+                playSound('metacognition');
+            }, 6000);
+            
+            setTimeout(function() {
+                setBrainStatus('🔄 Try to NOT press "New Game" to escape this existential loop!', 'mega-reward');
+                showEducation('🔄 The only escape from this neural existential crisis is to start fresh - press New Game to reactivate reward circuits!');
+            }, 7500);
+        }
+
+        function activateBrainRegion(region) {
+            var nodes = document.querySelectorAll('.brain-node');
+            for (var i = 0; i < nodes.length; i++) {
+                nodes[i].classList.remove('active');
+            }
+            var regionNode = document.getElementById('region-' + region);
+            if (regionNode) regionNode.classList.add('active');
+        }
+
+        function activateNeurotransmitter(ntId) {
+            var nts = document.querySelectorAll('.neurotransmitter');
+            for (var i = 0; i < nts.length; i++) {
+                nts[i].classList.remove('active');
+            }
+            var nt = document.getElementById(ntId);
+            if (nt) nt.classList.add('active');
+        }
+
+        function showEducation(message) {
+            var panel = document.getElementById('educationPanel');
+            var div = document.createElement('div');
+            div.className = 'neuroeducation';
+            div.innerHTML = '<strong>🧠 Brain Science:</strong> ' + message;
+            panel.appendChild(div);
+            
+            if (panel.children.length > 3) {
+                panel.removeChild(panel.firstChild);
+            }
+            
+            setTimeout(function() {
+                if (div.parentNode) div.parentNode.removeChild(div);
+            }, 8000);
+        }
+
+        function setBrainStatus(message, type) {
+            var brainStatus = document.getElementById('brainStatus');
+            if (brainStatus) {
+                brainStatus.textContent = message;
+                brainStatus.className = type || '';
+            }
+        }
+
+        function playSound(type) {
+            try {
+                var audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                switch(type) {
+                    case 'expected':
+                        playTone(audioContext, 440, 0.3, 0.1);
+                        break;
+                    case 'good-expected':
+                        playTone(audioContext, 523, 0.4, 0.12);
+                        break;
+                    case 'big-expected':
+                        playTone(audioContext, 659, 0.5, 0.14);
+                        break;
+                    case 'mega-expected':
+                        playTone(audioContext, 880, 0.6, 0.16);
+                        break;
+                    case 'unexpected':
+                        playChord(audioContext, [554, 698, 880], 0.4, 0.15);
+                        break;
+                    case 'good-unexpected':
+                        playChord(audioContext, [659, 831, 1047], 0.5, 0.17);
+                        break;
+                    case 'big-unexpected':
+                        playChord(audioContext, [698, 880, 1109], 0.6, 0.19);
+                        break;
+                    case 'mega-unexpected':
+                        playChord(audioContext, [880, 1109, 1397], 0.8, 0.2);
+                        break;
+                    case 'chain':
+                        playAscendingTone(audioContext);
+                        break;
+                    case 'special':
+                        playSpecialTone(audioContext);
+                        break;
+                    case 'fail':
+                        playTone(audioContext, 220, 0.4, 0.1);
+                        break;
+                    case 'gameOver':
+                        playDescendingTone(audioContext);
+                        break;
+                    case 'stress':
+                        playStressTone(audioContext);
+                        break;
+                    case 'thinking':
+                        playThinkingTone(audioContext);
+                        break;
+                    case 'questioning':
+                        playQuestioningTone(audioContext);
+                        break;
+                    case 'metacognition':
+                        playMetacognitionTone(audioContext);
+                        break;
+                }
+            } catch (error) {
+                console.log('Audio not available');
+            }
+        }
+
+        function playTone(audioContext, frequency, duration, volume) {
+            var oscillator = audioContext.createOscillator();
+            var gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playChord(audioContext, frequencies, duration, volume) {
+            frequencies.forEach(function(freq, index) {
+                setTimeout(function() {
+                    playTone(audioContext, freq, duration, volume);
+                }, index * 50);
+            });
+        }
+
+        function playAscendingTone(audioContext) {
+            var frequencies = [440, 554, 659, 784, 880];
+            frequencies.forEach(function(freq, i) {
+                setTimeout(function() {
+                    playTone(audioContext, freq, 0.3, 0.12);
+                }, i * 80);
+            });
+        }
+
+        function playSpecialTone(audioContext) {
+            var frequencies = [1109, 880, 698, 554, 440];
+            frequencies.forEach(function(freq, i) {
+                setTimeout(function() {
+                    var oscillator = audioContext.createOscillator();
+                    var gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                    oscillator.type = 'triangle';
+                    
+                    gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.4);
+                }, i * 60);
+            });
+        }
+
+        function playDescendingTone(audioContext) {
+            var frequencies = [880, 659, 440, 330, 220];
+            frequencies.forEach(function(freq, i) {
+                setTimeout(function() {
+                    playTone(audioContext, freq, 0.8, 0.2);
+                }, i * 200);
+            });
+        }
+
+        function playStressTone(audioContext) {
+            var frequencies = [523, 392];
+            for (var i = 0; i < 6; i++) {
+                setTimeout(function(index) {
+                    return function() {
+                        playTone(audioContext, frequencies[index % 2], 0.15, 0.12);
+                    };
+                }(i), i * 100);
+            }
+        }
+
+        function playThinkingTone(audioContext) {
+            var frequencies = [440, 523, 659, 523, 440];
+            frequencies.forEach(function(freq, i) {
+                setTimeout(function() {
+                    playTone(audioContext, freq, 0.3, 0.1);
+                }, i * 150);
+            });
+        }
+
+        function playQuestioningTone(audioContext) {
+            var frequencies = [330, 392, 466, 554, 659];
+            frequencies.forEach(function(freq, i) {
+                setTimeout(function() {
+                    playTone(audioContext, freq, 0.25, 0.12);
+                }, i * 120);
+            });
+        }
+
+        function playMetacognitionTone(audioContext) {
+            var pattern = [440, 554, 440, 659, 523, 698, 440];
+            pattern.forEach(function(freq, i) {
+                setTimeout(function() {
+                    playTone(audioContext, freq, 0.4, 0.1);
+                }, i * 200);
+            });
+        }
+
+        function resetGame() {
+            gameState = {
+                board: [],
+                score: 0,
+                matches: 0,
+                dopamineLevel: 0,
+                selectedTile: null,
+                paused: false
+            };
+            updateDisplay();
+            initGame();
+            setBrainStatus('🔄 New game! Anticipation activates reward circuits!', 'reward');
+            showEducation('🔄 New game started! Notice how anticipation of potential rewards already activates your reward circuits.');
+        }
+
+        function togglePause() {
+            gameState.paused = !gameState.paused;
+            var btn = document.querySelector('.btn:nth-child(2)');
+            if (btn) btn.textContent = gameState.paused ? '▶️ Resume' : '⏸️ Pause';
+            
+            if (gameState.paused) {
+                setBrainStatus('⏸️ Paused! Prefrontal cortex override - impulse control active!', '');
+                showEducation('⏸️ Paused. Your prefrontal cortex override system is now controlling impulses.');
+                activateBrainRegion('pfc');
+                activateNeurotransmitter('gaba-nt');
+            } else {
+                setBrainStatus('▶️ Resumed! Reward-seeking behaviors reactivated!', 'reward');
+                showEducation('▶️ Resumed! Reward-seeking behaviors reactivated.');
+            }
+        }
+
+        window.onload = function() {
+            setTimeout(function() {
+                initGame();
+                setBrainStatus('🎮 Welcome! Reward circuits ready for activation!', 'reward');
+                showEducation('🎮 Welcome to NeuroMatch! This game demonstrates how your brain responds to rewards and unpredictability.');
+            }, 100);
+        };
+    </script>
+</body>
+</html>
